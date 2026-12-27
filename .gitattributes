@@ -1,0 +1,3 @@
+# Keep the original download byte-for-byte
+source/** -text
+*.streamDeckProfile binary
