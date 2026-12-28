@@ -10,7 +10,7 @@ FONTS = {"Alte DIN 1451 Mittelschrift": "Bahnschrift",
          "Alte DIN 1451 Mittelschrift gep": "Bahnschrift",
          "Digital-7 Mono": "Consolas"}
 GREEN, SILVER, DIM = "#00FF40", "Silver", "#555555"  # DIM = not selected
-EQUAL, NOT_EQUAL = 4, 5  # PilotsDeck comparison codes
+LESS, LESS_EQUAL, GREATER, GREATER_EQUAL, EQUAL, NOT_EQUAL = range(6)  # PilotsDeck comparison codes
 
 def folder(u):
     """Stream Deck's folder name for a page id."""
@@ -92,6 +92,13 @@ def page_key(title, index):
     ImageDraw.Draw(im).rounded_rectangle((8, 8, 135, 135), 18, fill="#17324D", outline="#5AA9E6", width=4)
     return goto(title, index, png_bytes(im))
 
+def key_font(size):
+    """Bahnschrift, or Pillow's built-in font (needs Pillow 10.1+) where it isn't installed, e.g. off Windows."""
+    try:
+        return ImageFont.truetype("bahnschrift.ttf", size)
+    except OSError:
+        return ImageFont.load_default(size)
+
 def home_key(page_title):
     """Returns to Home, styled like the PFD/MFD key: where you are in green, HOME greyed."""
     im = Image.new("RGB", (144, 144), "black")
@@ -99,15 +106,29 @@ def home_key(page_title):
     d.rectangle((7, 7, 136, 136), outline="gray", width=2)
     for label, y, color in ((page_title, 46, GREEN), ("HOME", 98, DIM)):
         size = 35
-        while (font := ImageFont.truetype("bahnschrift.ttf", size)).getlength(label) > 114:
+        while (font := key_font(size)).getlength(label) > 114:
             size -= 1
         d.text((72, y), label, font=font, fill=color, anchor="mm")
     return goto("HOME", 1, png_bytes(im), show_title=False)
 
+def xpdr_key(index):
+    """One transponder digit, counted from the left (0-3); pressing the key steps that digit."""
+    a = src("B6T8", "Keypad", f"{index},1")
+    for e in store(a)["DisplayElements"].values():
+        if "TRANSPONDER CODE" in (e.get("ValueAddress") or ""):
+            # Show the squawk as a 4-character string and pick out one character, in place of
+            # the original's RPN arithmetic (PilotsDeck has deprecated reading RPN).
+            # Digits=4 restores leading zeros (squawk 0421 is read as 421). It only works on
+            # numbers, so the "preferred type" must stay Number (1), not String (2).
+            e["ValueAddress"] = "(A:TRANSPONDER CODE:1,Number)"
+            e["ValueFormat"].update(TypePreferrence=1, Digits=4, DigitsTrailing=0, LimitDigits=True,
+                                    SubIndex=index, SubLength=1)
+    return a
+
 # ---------- pages: keys and dials are "column,row", counted from 0 ----------
 def radio_page(title="NAV/COM"):
     """NAV1, NAV2, COM1 and COM2 dials with transponder keys. Not device-specific."""
-    return ({"0,0": home_key(title)} | {f"{i},1": src("B6T8", "Keypad", f"{i},1") for i in range(4)},
+    return ({"0,0": home_key(title)} | {f"{i},1": xpdr_key(i) for i in range(4)},
             {f"{i},0": src("B6T8", "Encoder", f"{i},0") for i in range(4)})
 
 def autopilot_page(title="AP"):

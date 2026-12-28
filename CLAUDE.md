@@ -26,7 +26,7 @@ Read a device's `NOTES.md` before changing its layout.
 
 ## Git
 
-- After the first commit, John makes all commits. Claude must not commit or push.
+- After the first commit, JJ makes all commits. Claude must not commit or push.
 
 ## Project layout
 
@@ -39,6 +39,8 @@ Read a device's `NOTES.md` before changing its layout.
 
 Build from the project folder: `python scripts/build.py`, or `python scripts/build.py g1000` for one device.
 After changing `common.py`, build every device.
+Claude: rebuild after every change to a layout or script, so `dist/` is always ready to import.
+Bahnschrift isn't needed to build; without it the Home keys use a substitute font.
 
 ## Adding a device
 
