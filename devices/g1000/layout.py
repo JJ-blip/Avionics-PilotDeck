@@ -1,7 +1,7 @@
 """G1000 Knobs: page layout and G1000-specific controls. See NOTES.md."""
 import copy
-from common import (EQUAL, GREEN, HOME, NOT_EQUAL, SHOW_IF, autopilot_page, baro_dial, cmds, framed, goto,
-                    one_command, radio_page, ring, set_elements, src, store, text, titled)
+from common import (DIM, EQUAL, GREEN, NOT_EQUAL, SHOW_IF, autopilot_page, baro_dial, cmds, framed, home_key,
+                    one_command, page_key, radio_page, ring, set_elements, src, store, text, titled)
 
 NAME = "G1000 Knobs"
 ID_SEED = "g1000-knobs-profile"  # never change: the profile's ids come from it
@@ -68,7 +68,7 @@ def target_key():
     cmds(a)["KEY_UP"] = {"0": toggle}
     items = [store(a)["DisplayElements"]["0"]]
     for name, y, rule in (("PFD", -26, IS_PFD), ("MFD", 26, IS_MFD)):
-        for color in ("#555555", GREEN):
+        for color in (DIM, GREEN):
             e = text(name, 0, y, size=26, color=color)
             e["Size"] = [144, 144]
             if color == GREEN:
@@ -98,15 +98,15 @@ def finish(action):
 # ---------- layout: keys and dials are "column,row", counted from 0 ----------
 PAGES = [
     ("Home",
-     {"0,0": goto("FPL", 2, "NAVTILE"), "1,0": goto("NAV\nCOM", 3, "NAVTILE"),
-      "2,0": goto("RNG\nCRS", 4, "NAVTILE"), "3,0": goto("AP", 5, "NAVTILE"),
+     {"0,0": page_key("FPL", 2), "1,0": page_key("NAV\nCOM", 3),
+      "2,0": page_key("RNG\nCRS", 4), "3,0": page_key("AP", 5),
       "0,1": target_key()}, {}),
     ("Flight Plan",
-     HOME | {"0,1": target_key(), "1,0": bezel("1,0", "DIRECT"), "2,0": bezel("2,0", "FPL"), "3,0": bezel("3,0", "CLR"),
+     {"0,0": home_key("FPL"), "0,1": target_key(), "1,0": bezel("1,0", "DIRECT"), "2,0": bezel("2,0", "FPL"), "3,0": bezel("3,0", "CLR"),
              "1,1": bezel("1,1", "MENU"), "2,1": bezel("2,1", "PROC"), "3,1": bezel("3,1", "ENT")},
      {"0,0": fms("OUTER"), "1,0": fms("INNER"), "2,0": rng(), "3,0": pan()}),
     ("Nav / Comms", *radio_page()),
-    ("Range / CRS", HOME | {"0,1": target_key()},
+    ("Range / CRS", {"0,0": home_key("RNG/CRS"), "0,1": target_key()},
      {"0,0": rng(), "1,0": crs(), "2,0": baro_dial(), "3,0": pan()}),
     ("Autopilot", *autopilot_page()),
 ]

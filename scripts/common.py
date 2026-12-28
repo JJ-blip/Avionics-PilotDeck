@@ -1,7 +1,7 @@
 """Parts shared by every device: source controls, drawing, common pages and packaging."""
 import base64, copy, io, json, uuid, zipfile
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "source" / "B7E7F78C-3360-4144-A9E2-9C20633B2277.sdProfile"
@@ -9,7 +9,7 @@ SRC = ROOT / "source" / "B7E7F78C-3360-4144-A9E2-9C20633B2277.sdProfile"
 FONTS = {"Alte DIN 1451 Mittelschrift": "Bahnschrift",
          "Alte DIN 1451 Mittelschrift gep": "Bahnschrift",
          "Digital-7 Mono": "Consolas"}
-GREEN, SILVER = "#00FF40", "Silver"
+GREEN, SILVER, DIM = "#00FF40", "Silver", "#555555"  # DIM = not selected
 EQUAL, NOT_EQUAL = 4, 5  # PilotsDeck comparison codes
 
 def folder(u):
@@ -75,31 +75,44 @@ def ap_key(label, event, active):
     set_elements(a, [outline, bar, caption])
     return titled(a, label, False)
 
-def goto(title, index, image):
+def goto(title, index, png, show_title=True):
+    """A "Go to Page" key. The PNG travels in "_png" until write_profile saves it."""
     return {"LinkedTitle": False, "Name": "Go to Page", "Settings": {"PageIndex": index}, "State": 0,
             "States": [{"FontFamily": "", "FontSize": 12, "FontStyle": "", "FontUnderline": False,
-                        "Image": f"Images/{image}.png", "OutlineThickness": 2, "ShowTitle": True,
+                        "OutlineThickness": 2, "ShowTitle": show_title,
                         "Title": title, "TitleAlignment": "middle", "TitleColor": "#ffffff"}],
-            "UUID": "com.elgato.streamdeck.page.goto"}
+            "UUID": "com.elgato.streamdeck.page.goto", "_png": png}
 
-def tile(fill, edge):
+def png_bytes(image):
+    b = io.BytesIO(); image.save(b, "PNG"); return b.getvalue()
+
+def page_key(title, index):
+    """A Home page key that opens another page."""
     im = Image.new("RGB", (144, 144), "black")
-    ImageDraw.Draw(im).rounded_rectangle((8, 8, 135, 135), 18, fill=fill, outline=edge, width=4)
-    b = io.BytesIO(); im.save(b, "PNG"); return b.getvalue()
+    ImageDraw.Draw(im).rounded_rectangle((8, 8, 135, 135), 18, fill="#17324D", outline="#5AA9E6", width=4)
+    return goto(title, index, png_bytes(im))
 
-IMAGES = {"NAVTILE": tile("#17324D", "#5AA9E6"), "HOMETILE": tile("#333333", "#BBBBBB")}
+def home_key(page_title):
+    """Returns to Home, styled like the PFD/MFD key: where you are in green, HOME greyed."""
+    im = Image.new("RGB", (144, 144), "black")
+    d = ImageDraw.Draw(im)
+    d.rectangle((7, 7, 136, 136), outline="gray", width=2)
+    for label, y, color in ((page_title, 46, GREEN), ("HOME", 98, DIM)):
+        size = 35
+        while (font := ImageFont.truetype("bahnschrift.ttf", size)).getlength(label) > 114:
+            size -= 1
+        d.text((72, y), label, font=font, fill=color, anchor="mm")
+    return goto("HOME", 1, png_bytes(im), show_title=False)
 
 # ---------- pages: keys and dials are "column,row", counted from 0 ----------
-HOME = {"0,0": goto("HOME", 1, "HOMETILE")}
-
-def radio_page():
+def radio_page(title="NAV/COM"):
     """NAV1, NAV2, COM1 and COM2 dials with transponder keys. Not device-specific."""
-    return (HOME | {f"{i},1": src("B6T8", "Keypad", f"{i},1") for i in range(4)},
+    return ({"0,0": home_key(title)} | {f"{i},1": src("B6T8", "Keypad", f"{i},1") for i in range(4)},
             {f"{i},0": src("B6T8", "Encoder", f"{i},0") for i in range(4)})
 
-def autopilot_page():
+def autopilot_page(title="AP"):
     """Altitude, heading, speed/VS and baro dials with autopilot mode keys. Not device-specific."""
-    return (HOME | {"1,0": src("EPGE", "Keypad", "1,1"),
+    return ({"0,0": home_key(title), "1,0": src("EPGE", "Keypad", "1,1"),
                     "2,0": ap_key("FD", "TOGGLE_FLIGHT_DIRECTOR", "(A:AUTOPILOT FLIGHT DIRECTOR ACTIVE,Bool)"),
                     "3,0": src("QO8N", "Keypad", "1,1"), "0,1": src("QO8N", "Keypad", "2,1"),
                     "1,1": src("EPGE", "Keypad", "0,1"),
@@ -151,11 +164,13 @@ def write_profile(name, id_seed, pages, finish=lambda action: None):
                 for pos, a in actions.items():
                     a["ActionID"] = uid(f"{page}/{kind}/{pos}")
                     finish(a)
+                    if "_png" in a:
+                        # One file per key: on import Stream Deck gives a shared file to only one key.
+                        image = f"Images/{kind.upper()}{pos.replace(',', '')}.png"
+                        put(f"{base}/{image}", a.pop("_png"))
+                        a["States"][0]["Image"] = image
                 controllers.append({"Actions": actions, "Type": kind})
             put(f"{base}/manifest.json", {"Controllers": controllers, "Icon": "", "Name": page})
-            used = json.dumps(keys)
-            for image, png in IMAGES.items():
-                if image in used: put(f"{base}/Images/{image}.png", png)
     if out.exists() and contents(out) == contents(buffer):
         print("Unchanged:", out.name)  # leave the file alone so Git shows no false change
         return

@@ -16,7 +16,10 @@ Read a device's `NOTES.md` before changing its layout.
 
 ## Shared design rules
 
-- The top-left key (R1C1) on every page except Home returns to Home.
+- The top-left key (R1C1) on every page except Home returns to Home. It shows the
+  current page in green with HOME greyed below, like the PFD/MFD key.
+- Give every key its own image file. When Stream Deck imports a profile, a shared image
+  goes to only one key and the others show a default icon.
 - Use pages with "Go to Page" keys, not Stream Deck folders.
 - Use only fonts and images that come with Windows or PilotsDeck.
 - Give each device its own PilotsDeck `X:` variable names, so profiles don't interfere.
