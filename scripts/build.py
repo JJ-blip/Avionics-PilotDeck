@@ -1,4 +1,4 @@
-"""Builds the combined Stream Deck profile (the menu and every device on it) into dist/.
+"""Builds the Stream Deck profiles into dist/: the menu with every device on it, and one per aircraft.
 
     python scripts/build.py
 """
@@ -17,11 +17,15 @@ def menu_tabs(names, current):
             for i, name in enumerate(names[first:first + TABS])}
 
 def device_pages(layout, menu_page):
-    """A device's pages under full names, with its links pointing at those names."""
+    """A device's pages under full names, with its links pointing at those names.
+
+    Without a menu page to go back to, the Exit key is left out.
+    """
     label = layout["LABEL"]
     names = {page[0]: f"{label} {page[0]}" for page in layout["PAGES"]}
     pages = []
     for page, keys, dials in copy.deepcopy(layout["PAGES"]):
+        if menu_page is None: keys = {pos: a for pos, a in keys.items() if a.get("_page") != MENU}
         for a in (*keys.values(), *dials.values()):
             if "_page" in a:
                 a["_page"] = menu_page if a["_page"] == MENU else names[a["_page"]]
@@ -53,6 +57,8 @@ def main():
             if "remember" in layout: layout["remember"](dials["0,0"])
     # Menus come first so that swiping moves between manufacturers.
     write_profile(menu["NAME"], menu["ID_SEED"], menus + pages)
+    for name, id_seed, device in menu["AIRCRAFT"]:
+        write_profile(name, id_seed, device_pages(load(device), None))
 
 if __name__ == "__main__":
     main()

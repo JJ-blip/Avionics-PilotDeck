@@ -29,6 +29,22 @@ Read a device's `NOTES.md` before changing its layout.
 - Everything is one profile because links between profiles break on import: Stream Deck gives each a
   new ID. Elgato documents a limit of 10 pages per profile, though one with 13 has loaded.
 
+## Aircraft profiles (on test)
+
+`dist/` also has a profile for each aircraft in `AIRCRAFT` in `devices/menu.py`: the same device pages, with
+no menu or Exit key. PilotsDeck can switch to them when the aircraft loads. If that works, they may replace the
+menu: each has its own page allowance, and a device can be in several.
+
+To set up on the PC with the Stream Deck, after importing them:
+
+1. PilotsDeck tray icon > Profile Manager > Profile Mapping. Let it stop the Stream Deck software.
+2. For each profile, tick "StreamDeck Profile modified for Switching", enter text found in the aircraft's
+   name and click the plus button. The Profile Switcher key shows that name while the simulator is running.
+3. Click Save.
+
+Don't rename these profiles: PilotsDeck keeps its settings by profile name. That is documented for its own
+package files; whether it also holds for a normal re-import is untested.
+
 ## Shared design rules
 
 - The top-left key (R1C1) on every device page except Home returns to that device's Home. It shows
@@ -47,11 +63,11 @@ Read a device's `NOTES.md` before changing its layout.
 
 - `source/` - the original GenericProfileByTorontoWill download and its unpacked copy. Read-only; never edit.
 - `scripts/common.py` - parts every device can use: dials, keys, radio and autopilot pages, packaging.
-- `scripts/build.py` - builds the menu and every device on it into one profile. Needs Python with Pillow.
-- `devices/menu.py` - the manufacturers and which devices each one lists.
+- `scripts/build.py` - builds the menu and every device on it into one profile, plus the aircraft profiles. Needs Python with Pillow.
+- `devices/menu.py` - the manufacturers and which devices each one lists, and the aircraft profiles.
 - `devices/<name>/layout.py` - one device's pages and its own controls.
 - `devices/<name>/NOTES.md` - that device's pages, design decisions and test status.
-- `dist/` - the built `Avionics Knobs.streamDeckProfile` to import. Generated; never edit by hand.
+- `dist/` - the built `Avionics Knobs.streamDeckProfile` to import, and the aircraft profiles. Generated; never edit by hand.
 
 Build from the project folder: `python scripts/build.py`
 Claude: rebuild after every change to a layout or script, so `dist/` is always ready to import.

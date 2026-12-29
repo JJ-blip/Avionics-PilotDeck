@@ -11,3 +11,10 @@ MENU = [
     ("Cessna", ["g1000", ("GNS530", None), ("GNS430", None)]),
     ("Airbus", ["a320_fcu"]),
 ]
+
+# Test: extra profiles for PilotsDeck to switch to when an aircraft loads. Each entry is (profile name,
+# id seed, device). They have no menu, so no Exit key. Never change a name or seed: PilotsDeck matches by name.
+AIRCRAFT = [
+    ("Cessna 172", "aircraft-cessna-172", "g1000"),
+    ("A320neo V2", "aircraft-a320neo-v2", "a320_fcu"),
+]
