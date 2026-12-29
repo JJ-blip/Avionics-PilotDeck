@@ -48,7 +48,7 @@ def main():
                 continue
             layout = load(device)
             label = layout["LABEL"]
-            keys[pos] = page_key(label, f"{label} {layout['PAGES'][0][0]}")
+            keys[pos] = page_key(layout.get("MENU_TITLE", label), f"{label} {layout['PAGES'][0][0]}")
             layouts.append(layout)
             pages += device_pages(layout, name)
         menus.append((name, keys, dials))

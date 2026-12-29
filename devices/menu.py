@@ -8,7 +8,7 @@ NAME = "Avionics Knobs"
 ID_SEED = "avionics-knobs-profile"  # never change: the profile's ids come from it
 
 MENU = [
-    ("Cessna", ["g1000", ("GNS530", None), ("GNS430", None)]),
+    ("Cessna", ["g1000", "gns"]),
     ("Airbus", ["a320_fcu"]),
 ]
 

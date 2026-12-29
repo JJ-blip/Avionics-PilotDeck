@@ -1,8 +1,8 @@
 """G1000 Knobs: page layout and G1000-specific controls. See NOTES.md."""
 import copy
-from common import (DIM, EQUAL, GREATER, GREATER_EQUAL, GREEN, LESS, LESS_EQUAL, NOT_EQUAL, SHOW_IF,
-                    autopilot_page, baro_dial, cmds, exit_key, framed, home_key, one_command, page_key, radio_page,
-                    ring, set_elements, src, store, text, titled)
+from common import (EQUAL, GREATER, GREATER_EQUAL, GREEN, LESS, LESS_EQUAL, NOT_EQUAL, SHOW_IF,
+                    autopilot_page, baro_dial, choice_key, cmds, color_if, exit_key, fms_elements, framed, home_key,
+                    keep_alive, one_command, page_key, radio_page, ring, set_elements, src, store, text, titled)
 
 LABEL = "G1000"
 # PilotsDeck variable shared by every page: 1 = MFD, anything else (including unset) = PFD.
@@ -25,26 +25,10 @@ STD_NOT_SHOWING = ({"Address": STD_BARO, "Comparison": NOT_EQUAL, "Value": "1"},
 HOLD_MS = 800  # holding the PAN dial this long corrects the colour without pressing the G1000's
 
 
-# ---------- colour rules ----------
-def color_if(color, *conditions):
-    """A PilotsDeck rule that recolours an element while every condition is true."""
-    m = copy.deepcopy(SHOW_IF["1"]["Manipulators"]["0"])
-    m.update(ManipulatorType=1, Color=color,  # 1 = colour
-             Conditions={str(i): dict(c) for i, c in enumerate(conditions)})
-    return m
-
+# ---------- settings ----------
 def remember(a):
-    """Keep the PFD/MFD, panning and STD settings alive on a page that doesn't otherwise use them all.
-
-    PilotsDeck forgets an X: variable about a minute after the last page using it is left. This adds
-    a rule that mentions them but never comes true, so nothing changes on screen.
-    """
-    e = store(a)["DisplayElements"]["0"]
-    never = [{"Address": v, "Comparison": EQUAL, "Value": "never"}
-             for v in (TARGET, STD_BARO, *(p for p, _ in PANNING))]
-    rules = e.setdefault("Manipulators", {})
-    rules[str(max(map(int, rules), default=-1) + 1)] = color_if(e["Color"], *never)
-    return a
+    """Keep the PFD/MFD, panning and STD settings alive on a page that doesn't otherwise use them all."""
+    return keep_alive(a, TARGET, STD_BARO, *(p for p, _ in PANNING))
 
 def remember_page(keys, dials):
     remember(dials["0,0"])
@@ -54,13 +38,12 @@ def remember_page(keys, dials):
 # ---------- dials ----------
 def fms(which):
     a = src("L2BC", "Encoder", "3,0")
-    i, outer = (0, True) if which == "OUTER" else (1, False)
+    i = 0 if which == "OUTER" else 1
     one_command(a, "DIAL_LEFT", i)
     one_command(a, "DIAL_RIGHT", i)
     one_command(a, "DIAL_UP", 0, Address="H:AS1000_MFD_FMS_Upper_PUSH", Name="Cursor On/Off")
     cmds(a)["TOUCH_TAP"] = {}
-    set_elements(a, [text("FMS", 40), ring(90, 40, outer), ring(60, 40, not outer),
-                     text(which, -52, size=14.25)])
+    set_elements(a, fms_elements(which))
     return titled(a, f"FMS {which}", False)
 
 def crs():
@@ -167,22 +150,8 @@ def bezel(pos, title):
     return a
 
 def target_key():
-    """Switches the G1000 controls between PFD and MFD; the green name is the active one."""
-    a = framed("TARGET")
-    toggle = copy.deepcopy(cmds(src("L2BC", "Encoder", "1,0"))["TOUCH_TAP"]["0"])
-    toggle.update(Address=TARGET, Name="PFD / MFD Toggle", DeckCommandType=1)  # 1 = key up
-    cmds(a)["KEY_UP"] = {"0": toggle}
-    items = [store(a)["DisplayElements"]["0"]]
-    for name, y, rule in (("PFD", -26, IS_PFD), ("MFD", 26, IS_MFD)):
-        for color in (DIM, GREEN):
-            e = text(name, 0, y, size=26, color=color)
-            e["Size"] = [144, 144]
-            if color == GREEN:
-                e["Manipulators"] = copy.deepcopy(SHOW_IF["1"]["Manipulators"])
-                e["Manipulators"]["0"]["Conditions"] = {"0": dict(rule)}
-            items.append(e)
-    set_elements(a, items)
-    return titled(a, "PFD/MFD", False)
+    """Switches the G1000 controls between PFD and MFD."""
+    return choice_key("PFD/MFD", TARGET, (("PFD", IS_PFD), ("MFD", IS_MFD)))
 
 def finish(action):
     """Give every G1000 bezel command a PFD and an MFD version, chosen by TARGET."""

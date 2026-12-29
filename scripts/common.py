@@ -63,7 +63,31 @@ def show_if(e, *conditions):
     e["Manipulators"] = {"0": rule}
     return e
 
+def color_if(color, *conditions):
+    """A PilotsDeck rule that recolours an element while every condition is true."""
+    m = copy.deepcopy(SHOW_IF["1"]["Manipulators"]["0"])
+    m.update(ManipulatorType=1, Color=color,  # 1 = colour
+             Conditions={str(i): dict(c) for i, c in enumerate(conditions)})
+    return m
+
+def keep_alive(a, *variables):
+    """Keep `X:` variables alive on a page that doesn't otherwise use them all.
+
+    PilotsDeck forgets an X: variable about a minute after the last page using it is left. This adds
+    a rule that mentions them but never comes true, so nothing changes on screen.
+    """
+    e = store(a)["DisplayElements"]["0"]
+    never = [{"Address": v, "Comparison": EQUAL, "Value": "never"} for v in variables]
+    rules = e.setdefault("Manipulators", {})
+    rules[str(max(map(int, rules), default=-1) + 1)] = color_if(e["Color"], *never)
+    return a
+
 # ---------- dials ----------
+def fms_elements(which):
+    """An FMS dial's label, with the OUTER or INNER ring of the knob in green."""
+    outer = which == "OUTER"
+    return [text("FMS", 40), ring(90, 40, outer), ring(60, 40, not outer), text(which, -52, size=14.25)]
+
 def one_command(a, slot, index, **changes):
     c = cmds(a)[slot][str(index)]
     c["Conditions"] = {}
@@ -89,6 +113,22 @@ def ap_key(label, event, active):
     caption["Text"] = label
     set_elements(a, [outline, bar, caption])
     return titled(a, label, False)
+
+def choice_key(title, variable, choices):
+    """Switches an `X:` variable between 0 and 1. `choices` is two (name, rule); the green name is active."""
+    a = framed("TARGET")
+    toggle = copy.deepcopy(cmds(src("L2BC", "Encoder", "1,0"))["TOUCH_TAP"]["0"])
+    toggle.update(Address=variable, Name=f"{title.replace('/', ' / ')} Toggle", DeckCommandType=1)  # 1 = key up
+    cmds(a)["KEY_UP"] = {"0": toggle}
+    items = [store(a)["DisplayElements"]["0"]]
+    for (name, rule), y in zip(choices, (-26, 26)):
+        for color in (DIM, GREEN):
+            e = text(name, 0, y, size=26, color=color)
+            e["Size"] = [144, 144]
+            if color == GREEN: show_if(e, (rule["Address"], rule["Comparison"], rule["Value"]))
+            items.append(e)
+    set_elements(a, items)
+    return titled(a, title, False)
 
 MENU = "<menu>"  # link target: the menu page a device was opened from
 
