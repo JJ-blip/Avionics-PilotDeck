@@ -1,16 +1,15 @@
 """G1000 Knobs: page layout and G1000-specific controls. See NOTES.md."""
 import copy
 from common import (DIM, EQUAL, GREATER, GREATER_EQUAL, GREEN, LESS, LESS_EQUAL, NOT_EQUAL, SHOW_IF,
-                    autopilot_page, baro_dial, cmds, framed, home_key, one_command, page_key, radio_page,
+                    autopilot_page, baro_dial, cmds, exit_key, framed, home_key, one_command, page_key, radio_page,
                     ring, set_elements, src, store, text, titled)
 
-NAME = "G1000 Knobs"
-ID_SEED = "g1000-knobs-profile"  # never change: the profile's ids come from it
+LABEL = "G1000"
 # PilotsDeck variable shared by every page: 1 = MFD, anything else (including unset) = PFD.
 TARGET = "X:G1000TARGET"
 IS_PFD = {"Address": TARGET, "Comparison": NOT_EQUAL, "Value": "1"}
 IS_MFD = {"Address": TARGET, "Comparison": EQUAL, "Value": "1"}
-# 1 = panning is on. The G1000 doesn't publish this, so the PAN dial counts its own presses,
+# 1 = panning is on. The G1000 doesn't publish this, so the PAN and RNG dials count their presses,
 # separately for each screen because each has its own map pointer.
 PANNING = (("X:G1000PANPFD", IS_PFD), ("X:G1000PANMFD", IS_MFD))
 # 1 = the Baro dial last turned STD BARO on. The G1000 doesn't publish this either, so it only counts
@@ -72,11 +71,27 @@ def crs():
     set_elements(a, [text("CRS", 0), ring(90, 0, False), ring(60, 0, True)])
     return titled(a, "CRS", False)
 
+def record_pan(a, holds=(0,)):
+    """Make a dial push that toggles panning on the G1000 also toggle our record of it (PANNING).
+
+    PilotsDeck runs just the entries with the longest hold time reached, so entries with a hold time
+    change only the record: the push itself isn't sent.
+    """
+    toggle = cmds(src("L2BC", "Encoder", "1,0"))["TOUCH_TAP"]["0"]  # toggles an X: variable between 0 and 1
+    push = cmds(a)["DIAL_UP"]
+    for hold in holds:
+        for address, screen in PANNING:
+            t = copy.deepcopy(toggle)
+            t.update(Address=address, Name="Fix Pan Colour" if hold else "Record Pan On/Off",
+                     DeckCommandType=3, TimeAfterLastDown=hold, Conditions={"0": dict(screen)})  # 3 = dial up
+            push[str(len(push))] = t
+
 def rng():
     # Clockwise = larger range, as on the real knob (the original was reversed).
     a = src("L2BC", "Encoder", "2,0")
     one_command(a, "DIAL_LEFT", 0, Address="H:AS1000_MFD_RANGE_DEC", Name="Range Dec")
     one_command(a, "DIAL_RIGHT", 0, Address="H:AS1000_MFD_RANGE_INC", Name="Range Inc")
+    record_pan(a)  # pushing Range toggles panning too, as on the real knob
     set_elements(a, [text("RNG", 0), ring(60, 0, True)])
     return titled(a, "RNG", False)
 
@@ -87,15 +102,7 @@ def pan():
     left, right = cmds(a)["DIAL_LEFT"]["1"], cmds(a)["DIAL_RIGHT"]["1"]
     left.update(Address="H:AS1000_MFD_JOYSTICK_DOWN", Name="Down")
     right.update(Address="H:AS1000_MFD_JOYSTICK_UP", Name="Up")
-    # Pushing toggles panning on the G1000 and our record of it. A long hold changes only the record:
-    # PilotsDeck runs just the entries with the longest hold time reached, so the push isn't sent.
-    push = cmds(a)["DIAL_UP"]
-    for hold in (0, HOLD_MS):
-        for address, screen in PANNING:
-            t = copy.deepcopy(cmds(a)["TOUCH_TAP"]["0"])  # toggles an X: variable between 0 and 1
-            t.update(Address=address, Name="Fix Pan Colour" if hold else "Record Pan On/Off",
-                     DeckCommandType=3, TimeAfterLastDown=hold, Conditions={"0": dict(screen)})  # 3 = dial up
-            push[str(len(push))] = t
+    record_pan(a, holds=(0, HOLD_MS))  # a long hold corrects the colour only
     label = text("PAN", 0)
     label["Manipulators"] = {str(i): color_if(GREEN, screen, {"Address": address, "Comparison": EQUAL, "Value": "1"})
                              for i, (address, screen) in enumerate(PANNING)}
@@ -197,9 +204,9 @@ def finish(action):
 # ---------- layout: keys and dials are "column,row", counted from 0 ----------
 PAGES = [
     ("Home",
-     {"0,0": page_key("FPL", 2), "1,0": page_key("NAV\nCOM", 3),
-      "2,0": page_key("RNG\nCRS", 4), "3,0": page_key("AP", 5),
-      "0,1": remember(target_key())}, {}),
+     {"0,0": page_key("FPL", "Flight Plan"), "1,0": page_key("NAV\nCOM", "Nav / Comms"),
+      "2,0": page_key("RNG\nCRS", "Range / CRS"), "3,0": page_key("AP", "Autopilot"),
+      "0,1": remember(target_key()), "3,1": exit_key(LABEL)}, {}),
     ("Flight Plan",
      {"0,0": home_key("FPL"), "0,1": remember(target_key()), "1,0": bezel("1,0", "DIRECT"), "2,0": bezel("2,0", "FPL"), "3,0": bezel("3,0", "CLR"),
              "1,1": bezel("1,1", "MENU"), "2,1": bezel("2,1", "PROC"), "3,1": bezel("3,1", "ENT")},

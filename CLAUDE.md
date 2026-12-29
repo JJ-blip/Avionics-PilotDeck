@@ -1,28 +1,42 @@
-# Avionics PilotDeck: Stream Deck + profiles
+# Avionics PilotDeck: Stream Deck + profile
 
-Stream Deck + profiles for avionics in flight simulator aircraft, one profile per
-device. They are input aids, not displays: the pilot can already see the avionics
-and instruments. Each profile covers only part of its device, mainly the knobs.
+One Stream Deck + profile, "Avionics Knobs", for avionics in flight simulator aircraft:
+a menu, then a set of pages per device. It is an input aid, not a display: the pilot can
+already see the avionics and instruments. It covers only part of each device, mainly the knobs.
 
 Based on GenericProfileByTorontoWill, which uses Fragtality's PilotsDeck plugin.
 
 ## Devices
 
-| Folder | Device | Profile | Status |
+| Folder | Device | Menu | Status |
 |---|---|---|---|
-| `devices/g1000/` | Garmin G1000 (Cessna 172) | G1000 Knobs | Built, not yet tested |
+| `devices/g1000/` | Garmin G1000 (Cessna 172) | Cessna | Built, not yet tested |
+| - | GNS530, GNS430 | Cessna | Greyed on the menu; not built |
+
+Airbus and Boeing menus come later, once there is a device to put on them.
 
 Read a device's `NOTES.md` before changing its layout.
 
+## Menu
+
+- One page per manufacturer, first in the profile, so swiping the touch strip moves between them.
+  The strip shows them as tabs: the current one green, the others greyed. The keys open its devices.
+- Tapping the strip can't open a page: Stream Deck allows page links on keys only.
+- Swiping also runs on into the device pages. That is built into Stream Deck.
+- A device's Home page has an Exit key (R2C4) back to its menu. That key has one fixed target,
+  so a device can be on one menu only.
+- Everything is one profile because links between profiles break on import: Stream Deck gives each a
+  new ID. Elgato documents a limit of 10 pages per profile, though one with 13 has loaded.
+
 ## Shared design rules
 
-- The top-left key (R1C1) on every page except Home returns to Home. It shows the
-  current page in green with HOME greyed below, like the PFD/MFD key.
+- The top-left key (R1C1) on every device page except Home returns to that device's Home. It shows
+  the current page in green with HOME greyed below, like the PFD/MFD key. Exit has the same style.
 - Give every key its own image file. When Stream Deck imports a profile, a shared image
   goes to only one key and the others show a default icon.
 - Use pages with "Go to Page" keys, not Stream Deck folders.
 - Use only fonts and images that come with Windows or PilotsDeck.
-- Give each device its own PilotsDeck `X:` variable names, so profiles don't interfere.
+- Give each device its own PilotsDeck `X:` variable names, so devices don't interfere.
 
 ## Git
 
@@ -32,18 +46,22 @@ Read a device's `NOTES.md` before changing its layout.
 
 - `source/` - the original GenericProfileByTorontoWill download and its unpacked copy. Read-only; never edit.
 - `scripts/common.py` - parts every device can use: dials, keys, radio and autopilot pages, packaging.
-- `scripts/build.py` - builds one device or all of them. Needs Python with Pillow.
+- `scripts/build.py` - builds the menu and every device on it into one profile. Needs Python with Pillow.
+- `devices/menu.py` - the manufacturers and which devices each one lists.
 - `devices/<name>/layout.py` - one device's pages and its own controls.
 - `devices/<name>/NOTES.md` - that device's pages, design decisions and test status.
-- `dist/` - the built profiles to import. Generated; never edit by hand.
+- `dist/` - the built `Avionics Knobs.streamDeckProfile` to import. Generated; never edit by hand.
 
-Build from the project folder: `python scripts/build.py`, or `python scripts/build.py g1000` for one device.
-After changing `common.py`, build every device.
+Build from the project folder: `python scripts/build.py`
 Claude: rebuild after every change to a layout or script, so `dist/` is always ready to import.
 Bahnschrift isn't needed to build; without it the Home keys use a substitute font.
 
 ## Adding a device
 
-Add `devices/<name>/layout.py` with `NAME`, `ID_SEED` and `PAGES` (and `finish` if its
-commands need adjusting), then `NOTES.md`, and add it to the table above. Copy the
-approach in `devices/g1000/`. Never change an `ID_SEED` once its profile is in use.
+Add `devices/<name>/layout.py` with `LABEL` and `PAGES`, then `NOTES.md`. Copy the approach in
+`devices/g1000/`. Then list the folder name in `devices/menu.py` and add it to the table above.
+
+- The first page is the device's Home and must be called "Home"; give it an `exit_key`.
+- Link pages by name, not number: `page_key("AP", "Autopilot")`. The build works out the numbers.
+- Optional: `finish` adjusts every key and dial; `remember` keeps the device's `X:` variables alive on its menu.
+- Never change `ID_SEED` in `devices/menu.py`.

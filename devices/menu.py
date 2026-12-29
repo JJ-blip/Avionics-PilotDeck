@@ -1,0 +1,12 @@
+"""The front menu: one page per manufacturer, chosen by swiping the touch strip.
+
+Each entry is (manufacturer, devices). A device is the name of its folder in devices/, or
+("LABEL", None) for one that isn't built yet, which shows as a greyed key that does nothing.
+A device can be on one menu only, because its Exit key has one fixed page to return to.
+"""
+NAME = "Avionics Knobs"
+ID_SEED = "avionics-knobs-profile"  # never change: the profile's ids come from it
+
+MENU = [
+    ("Cessna", ["g1000", ("GNS530", None), ("GNS430", None)]),
+]
