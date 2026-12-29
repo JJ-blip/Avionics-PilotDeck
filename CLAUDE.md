@@ -12,8 +12,9 @@ Based on GenericProfileByTorontoWill, which uses Fragtality's PilotsDeck plugin.
 |---|---|---|---|
 | `devices/g1000/` | Garmin G1000 (Cessna 172) | Cessna | Built, not yet tested |
 | - | GNS530, GNS430 | Cessna | Greyed on the menu; not built |
+| `devices/a320_fcu/` | FCU (autopilot panel), iniBuilds A320neo V2 | Airbus | Built, not yet tested |
 
-Airbus and Boeing menus come later, once there is a device to put on them.
+A Boeing menu comes later, once there is a device to put on it.
 
 Read a device's `NOTES.md` before changing its layout.
 
@@ -63,5 +64,5 @@ Add `devices/<name>/layout.py` with `LABEL` and `PAGES`, then `NOTES.md`. Copy t
 
 - The first page is the device's Home and must be called "Home"; give it an `exit_key`.
 - Link pages by name, not number: `page_key("AP", "Autopilot")`. The build works out the numbers.
-- Optional: `finish` adjusts every key and dial; `remember` keeps the device's `X:` variables alive on its menu.
+- Optional: `finish` adjusts every key and dial; `remember` keeps the device's `X:` variables alive on the menus.
 - Never change `ID_SEED` in `devices/menu.py`.

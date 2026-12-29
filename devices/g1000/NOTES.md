@@ -28,7 +28,7 @@ For the Garmin G1000 in the Cessna 172.
   Pan and Range dials count their pushes and can get out of step: changing MFD page or hiding the PFD inset map
   turns panning off unseen. Holding Pan for about a second flips the colour only.
 - PilotsDeck forgets an `X:` variable about a minute after no page uses it, so every page refers to them,
-  including the Cessna menu.
+  including the menus.
 
 ## Status
 

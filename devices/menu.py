@@ -9,4 +9,5 @@ ID_SEED = "avionics-knobs-profile"  # never change: the profile's ids come from 
 
 MENU = [
     ("Cessna", ["g1000", ("GNS530", None), ("GNS430", None)]),
+    ("Airbus", ["a320_fcu"]),
 ]

@@ -34,7 +34,7 @@ def main():
     names = [name for name, _ in menu["MENU"]]
     built = [d for _, devices in menu["MENU"] for d in devices if isinstance(d, str)]
     if len(set(built)) < len(built): raise SystemExit("A device is on more than one menu; see devices/menu.py")
-    menus, pages = [], []
+    menus, pages, layouts = [], [], []
     for current, (name, devices) in enumerate(menu["MENU"]):
         if len(devices) > len(KEYS): raise SystemExit(f"{name} has more than {len(KEYS)} devices")
         keys, dials = {}, menu_tabs(names, current)
@@ -45,9 +45,12 @@ def main():
             layout = load(device)
             label = layout["LABEL"]
             keys[pos] = page_key(label, f"{label} {layout['PAGES'][0][0]}")
-            if "remember" in layout: layout["remember"](dials["0,0"])  # keep its settings while on the menu
+            layouts.append(layout)
             pages += device_pages(layout, name)
         menus.append((name, keys, dials))
+    for _, _, dials in menus:  # keep every device's settings while on any menu
+        for layout in layouts:
+            if "remember" in layout: layout["remember"](dials["0,0"])
     # Menus come first so that swiping moves between manufacturers.
     write_profile(menu["NAME"], menu["ID_SEED"], menus + pages)
 

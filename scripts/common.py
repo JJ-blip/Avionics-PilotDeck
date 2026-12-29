@@ -48,6 +48,21 @@ def ring(diameter, x, on):
              Color=GREEN if on else SILVER, LineSize=4 if on else 2)
     return e
 
+def live_value(name, address, x, y=22, color="#ffffff", size=35, **value_format):
+    """A number read from the simulator, in the original's display font."""
+    e = src("QO8N", "Encoder", "1,0")["Settings"]["settingsStore"]["DisplayElements"]["1"]
+    e.update(Name=name, ValueAddress=address, Position=[x, y], Color=color, FontSize=size, Manipulators={})
+    e["ValueFormat"].update({"Digits": -1} | value_format)
+    return e
+
+def show_if(e, *conditions):
+    """Show an element only while every (address, comparison, value) is true."""
+    rule = copy.deepcopy(SHOW_IF["1"]["Manipulators"]["0"])
+    rule["Conditions"] = {str(i): {"Address": a, "Comparison": c, "Value": v}
+                          for i, (a, c, v) in enumerate(conditions)}
+    e["Manipulators"] = {"0": rule}
+    return e
+
 # ---------- dials ----------
 def one_command(a, slot, index, **changes):
     c = cmds(a)[slot][str(index)]
