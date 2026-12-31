@@ -1,10 +1,9 @@
 """Garmin GNS530 and GNS430: page layout and controls, shared by both units. See NOTES.md."""
 import copy
-from common import (DIM, EQUAL, NOT_EQUAL, choice_key, cmds, color_if, exit_key, fms_elements, framed, home_key,
-                    keep_alive, page_key, radio_page, ring, set_elements, src, store, text, titled)
+from common import (DIM, EQUAL, NOT_EQUAL, choice_key, cmds, color_if, fms_elements, framed,
+                    page_key, radio_page, ring, set_elements, src, store, text, titled)
 
 LABEL = "GNS"
-MENU_TITLE = "GNS\n530/430"
 # PilotsDeck variable shared by both pages: 1 = GNS430, anything else (including unset) = GNS530.
 UNIT = "X:GNSUNIT"
 IS_530 = {"Address": UNIT, "Comparison": NOT_EQUAL, "Value": "1"}
@@ -13,8 +12,6 @@ KEY_UP, DIAL_UP, DIAL_LEFT, DIAL_RIGHT, TOUCH_TAP = 1, 3, 4, 5, 6  # PilotsDeck'
 SLOTS = {KEY_UP: "KEY_UP", DIAL_UP: "DIAL_UP", DIAL_LEFT: "DIAL_LEFT", DIAL_RIGHT: "DIAL_RIGHT",
          TOUCH_TAP: "TOUCH_TAP"}
 H_EVENT, K_EVENT = 8, 16  # PilotsDeck's CommandType codes
-
-def remember(a): return keep_alive(a, UNIT)
 
 # ---------- commands ----------
 def send(a, trigger, name, for_530, for_430, kind=H_EVENT):
@@ -45,8 +42,11 @@ def fms(which):
     press(a, DIAL_LEFT, f"FMS {which} Left", f"{knob}_Left")
     press(a, DIAL_RIGHT, f"FMS {which} Right", f"{knob}_Right")
     press(a, DIAL_UP, "Cursor On/Off", "RightSmallKnob_Push")
-    set_elements(a, fms_elements(which))
-    return titled(a, f"FMS {which}", False)
+    # Name the knob as RIGHT OUTER or RIGHT INNER, on two lines to fit: the units have a pair of knobs on each side.
+    *rings, name = fms_elements(which)
+    x = name["Position"][0]
+    set_elements(a, rings + [text("RIGHT", x, -11, size=14.25), text(which, x, 11, size=14.25)])
+    return titled(a, f"FMS RIGHT {which}", False)
 
 def rng():
     # Clockwise = larger range, as on the G1000 pages.
@@ -86,6 +86,8 @@ def unit_key(): return choice_key("530/430", UNIT, (("530", IS_530), ("430", IS_
 def nav_com():
     """The shared radio page: it shows both units' radios at once, so only the added keys follow UNIT."""
     keys, dials = radio_page()
+    # Reorder NAV1, NAV2, COM1, COM2 to match the panel from top to bottom: the 530's COM and NAV, then the 430's.
+    dials = {f"{i},0": dials[f"{old},0"] for i, old in enumerate((2, 0, 3, 1))}
     return keys | {"1,0": button("MSG", "MSG_Push"), "2,0": vnav(), "3,0": unit_key()}, dials
 
 # ---------- layout: keys and dials are "column,row", counted from 0 ----------
@@ -93,8 +95,7 @@ PAGES = [
     ("Home",
      {"0,0": page_key("NAV\nCOM", "Nav / Comms"), "1,0": button("DIRECT", "DirectTo_Push"),
       "2,0": button("FPL", "FPL_Push"), "3,0": button("PROC", "PROC_Push"),
-      "0,1": unit_key(), "1,1": button("CLR", "CLR_Push"), "2,1": button("ENT", "ENT_Push"),
-      "3,1": exit_key(LABEL)},
+      "0,1": unit_key(), "1,1": button("CLR", "CLR_Push"), "2,1": button("ENT", "ENT_Push")},
      {"0,0": fms("OUTER"), "1,0": fms("INNER"), "2,0": rng(), "3,0": crs()}),
     ("Nav / Comms", *nav_com()),
 ]

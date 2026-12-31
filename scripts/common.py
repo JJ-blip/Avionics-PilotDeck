@@ -130,10 +130,8 @@ def choice_key(title, variable, choices):
     set_elements(a, items)
     return titled(a, title, False)
 
-MENU = "<menu>"  # link target: the menu page a device was opened from
-
 def goto(title, page, png, show_title=True):
-    """A "Go to Page" key. `page` is a page name in the same layout, or MENU.
+    """A "Go to Page" key. `page` is a page name in the same layout.
 
     "_page" and "_png" are placeholders: write_profile turns them into a page number and an image file.
     """
@@ -147,7 +145,7 @@ def png_bytes(image):
     b = io.BytesIO(); image.save(b, "PNG"); return b.getvalue()
 
 def page_key(title, page):
-    """A key that opens another page, for menus and Home pages."""
+    """A Home page key that opens another page."""
     im = Image.new("RGB", (144, 144), "black")
     ImageDraw.Draw(im).rounded_rectangle((8, 8, 135, 135), 18, fill="#17324D", outline="#5AA9E6", width=4)
     return goto(title, page, png_bytes(im))
@@ -159,28 +157,17 @@ def key_font(size):
     except OSError:
         return ImageFont.load_default(size)
 
-def back_key(here, label, page):
-    """Goes back to `page`, styled like the PFD/MFD key: where you are in green, `label` greyed."""
+def home_key(page_title):
+    """Returns to Home, styled like the PFD/MFD key: where you are in green, HOME greyed."""
     im = Image.new("RGB", (144, 144), "black")
     d = ImageDraw.Draw(im)
     d.rectangle((7, 7, 136, 136), outline="gray", width=2)
-    for words, y, color in ((here, 46, GREEN), (label, 98, DIM)):
+    for words, y, color in ((page_title, 46, GREEN), ("HOME", 98, DIM)):
         size = 35
         while (font := key_font(size)).getlength(words) > 114:
             size -= 1
         d.text((72, y), words, font=font, fill=color, anchor="mm")
-    return goto(label, page, png_bytes(im), show_title=False)
-
-def home_key(page_title): return back_key(page_title, "HOME", "Home")
-
-def exit_key(device): return back_key(device, "EXIT", MENU)
-
-def unbuilt_key(title):
-    """A greyed key that does nothing, for a device that has no layout yet."""
-    a = framed(title)
-    cmds(a)["KEY_UP"] = {}
-    store(a)["DisplayElements"]["1"]["Color"] = DIM
-    return a
+    return goto("HOME", "Home", png_bytes(im), show_title=False)
 
 def xpdr_key(index):
     """One transponder digit, counted from the left (0-3); pressing the key steps that digit."""
@@ -195,13 +182,6 @@ def xpdr_key(index):
             e["ValueFormat"].update(TypePreferrence=1, Digits=4, DigitsTrailing=0, LimitDigits=True,
                                     SubIndex=index, SubLength=1)
     return a
-
-def tab(title, selected):
-    """A label for the touch strip. It has no commands: Stream Deck can't open a page from a dial."""
-    a = src("L2BC", "Encoder", "2,0")
-    for slot in cmds(a): cmds(a)[slot] = {}
-    set_elements(a, [text(title, 0, size=22, color=GREEN if selected else DIM)])
-    return titled(a, title, False)
 
 # ---------- pages: keys and dials are "column,row", counted from 0 ----------
 def radio_page(title="NAV/COM"):
