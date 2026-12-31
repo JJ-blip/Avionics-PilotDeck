@@ -107,7 +107,8 @@ The files in `dist` are built from Python scripts. You only need this section to
 This project depends on other people's work:
 
 - **[TorontoWill](https://flightsim.to/addon/86661/g1000-generic-profile-for-pilotsdeck-and-streamdeck)** made the G1000 /
-  generic profile that this project began from. The original, version 1.3, is kept unchanged in [source](source).
+  generic profile that this project began from. These profiles are built using 26 of its controls: 12 dials and 14 keys. The
+  original, version 1.3, is kept unchanged in [source](source), and the build needs it.
 - **[Fragtality](https://github.com/Fragtality/PilotsDeck)** makes PilotsDeck, which does all the work between the deck and
   the simulator.
 - **[MobiFlight](https://www.mobiflight.com)** makes the WASM module, and its community runs
