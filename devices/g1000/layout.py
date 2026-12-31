@@ -2,7 +2,7 @@
 import copy
 from common import (EQUAL, GREATER, GREATER_EQUAL, GREEN, LESS, LESS_EQUAL, NOT_EQUAL, SHOW_IF,
                     autopilot_page, baro_dial, choice_key, cmds, color_if, fms_elements, framed, home_key,
-                    keep_alive, one_command, page_key, radio_page, ring, set_elements, src, store, text, titled)
+                    keep_alive, one_command, page_key, radio_page, ring, set_elements, src, std_prefix, store, text, titled)
 
 LABEL = "G1000"
 # PilotsDeck variable shared by every page: 1 = MFD, anything else (including unset) = PFD.
@@ -128,14 +128,7 @@ def g1000_baro(a):
         cmds(a)[slot]["0"].update(Address=f"H:AS1000_PFD_BARO_{step}", CommandType=8, WriteValue="")
         record(slot, "0")
 
-    # "STD" goes in front of the BARO label, which stays put to leave room for the true pressure beside it.
-    items = store(a)["DisplayElements"]
-    std = copy.deepcopy(items["0"])
-    std.update(Text="STD", Name="STD Prefix", Position=[-71, items["0"]["Position"][1]])
-    std["Manipulators"] = copy.deepcopy(SHOW_IF["1"]["Manipulators"])
-    std["Manipulators"]["0"]["Conditions"] = {str(i): dict(r) for i, r in enumerate(STD_SHOWING)}
-    items[str(len(items))] = std
-    return a
+    return std_prefix(a, *(tuple(r.values()) for r in STD_SHOWING))
 
 def autopilot():
     keys, dials = autopilot_page()

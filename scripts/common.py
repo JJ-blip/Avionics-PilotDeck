@@ -32,6 +32,25 @@ def titled(a, title, show):
     a["States"][0].update(Title=title, ShowTitle=show)
     return a
 
+# ---------- commands ----------
+KEY_UP, DIAL_UP, DIAL_LEFT, DIAL_RIGHT, TOUCH_TAP = 1, 3, 4, 5, 6  # PilotsDeck's DeckCommandType codes
+SLOTS = {KEY_UP: "KEY_UP", DIAL_UP: "DIAL_UP", DIAL_LEFT: "DIAL_LEFT", DIAL_RIGHT: "DIAL_RIGHT",
+         TOUCH_TAP: "TOUCH_TAP"}
+L_VAR, H_EVENT, CALCULATOR, X_VAR, K_EVENT = 3, 8, 9, 15, 16  # PilotsDeck's CommandType codes
+
+def command(a, trigger, name, address, kind, *rules, value="", other="", hold=0):
+    """Add a command that runs while every (address, comparison, value) rule is true.
+
+    With `other`, it toggles between `value` and `other`. With `hold`, it needs a push of that many
+    milliseconds, and then runs instead of the commands with a shorter hold.
+    """
+    c = copy.deepcopy(cmds(src("L2BC", "Encoder", "1,0"))["TOUCH_TAP"]["0"])
+    c.update(Address=address, Name=name, CommandType=kind, WriteValue=value, ResetValue=other, DeckCommandType=trigger,
+             TimeAfterLastDown=hold,
+             Conditions={str(i): dict(zip(("Address", "Comparison", "Value"), rule)) for i, rule in enumerate(rules)})
+    slot = cmds(a)[SLOTS[trigger]]
+    slot[str(len(slot))] = c
+
 # ---------- drawing parts ----------
 _fms = store(src("L2BC", "Encoder", "3,0"))["DisplayElements"]
 SHOW_IF = store(src("L2BC", "Encoder", "1,0"))["DisplayElements"]
@@ -87,6 +106,11 @@ def fms_elements(which):
     """An FMS dial's label, with the OUTER or INNER ring of the knob in green."""
     outer = which == "OUTER"
     return [text("FMS", 40), ring(90, 40, outer), ring(60, 40, not outer), text(which, -52, size=14.25)]
+
+def blank_dial():
+    a = src("L2BC", "Encoder", "2,0")
+    for slot in cmds(a): cmds(a)[slot] = {}
+    return a
 
 def one_command(a, slot, index, **changes):
     c = cmds(a)[slot][str(index)]
@@ -199,6 +223,17 @@ def autopilot_page(title="AP"):
             {f"{i},0": src("QO8N", "Encoder", f"{i},0") for i in range(4)})
 
 def baro_dial(): return src("QO8N", "Encoder", "3,0")
+
+def std_prefix(a, *rules):
+    """Make a Baro dial read "STD BARO" while every (address, comparison, value) is true.
+
+    BARO stays where it is, to leave room for the true pressure on its other side.
+    """
+    items = store(a)["DisplayElements"]
+    std = copy.deepcopy(items["0"])
+    std.update(Text="STD", Name="STD Prefix", Position=[-71, items["0"]["Position"][1]])
+    items[str(len(items))] = show_if(std, *rules)
+    return a
 
 # ---------- output ----------
 def swap_fonts(o):

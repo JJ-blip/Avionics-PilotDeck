@@ -8,4 +8,5 @@ PROFILES = [
     ("G1000", "avionics-g1000", "g1000"),
     ("GNS", "avionics-gns", "gns"),
     ("A320neo V2", "aircraft-a320neo-v2", "a320"),
+    ("TBM 930", "aircraft-tbm930", "tbm930"),
 ]

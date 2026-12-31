@@ -1,39 +1,25 @@
 """Garmin GNS530 and GNS430: page layout and controls, shared by both units. See NOTES.md."""
-import copy
-from common import (DIM, EQUAL, NOT_EQUAL, choice_key, cmds, color_if, fms_elements, framed,
-                    page_key, radio_page, ring, set_elements, src, store, text, titled)
+from common import (DIAL_LEFT, DIAL_RIGHT, DIAL_UP, DIM, EQUAL, H_EVENT, K_EVENT, KEY_UP, NOT_EQUAL, TOUCH_TAP,
+                    blank_dial, choice_key, cmds, color_if, command, fms_elements, framed, page_key, radio_page,
+                    ring, set_elements, store, text, titled)
 
 LABEL = "GNS"
 # PilotsDeck variable shared by both pages: 1 = GNS430, anything else (including unset) = GNS530.
 UNIT = "X:GNSUNIT"
 IS_530 = {"Address": UNIT, "Comparison": NOT_EQUAL, "Value": "1"}
 IS_430 = {"Address": UNIT, "Comparison": EQUAL, "Value": "1"}
-KEY_UP, DIAL_UP, DIAL_LEFT, DIAL_RIGHT, TOUCH_TAP = 1, 3, 4, 5, 6  # PilotsDeck's DeckCommandType codes
-SLOTS = {KEY_UP: "KEY_UP", DIAL_UP: "DIAL_UP", DIAL_LEFT: "DIAL_LEFT", DIAL_RIGHT: "DIAL_RIGHT",
-         TOUCH_TAP: "TOUCH_TAP"}
-H_EVENT, K_EVENT = 8, 16  # PilotsDeck's CommandType codes
 
 # ---------- commands ----------
 def send(a, trigger, name, for_530, for_430, kind=H_EVENT):
     """Send one unit's command, chosen by UNIT. None = that unit has no such command."""
-    slot = cmds(a)[SLOTS[trigger]]
     for unit, address, rule in (("530", for_530, IS_530), ("430", for_430, IS_430)):
-        if address is None: continue
-        c = copy.deepcopy(cmds(src("L2BC", "Encoder", "1,0"))["TOUCH_TAP"]["0"])
-        c.update(Address=address, Name=f"{unit} {name}", CommandType=kind, WriteValue="", ResetValue="",
-                 DeckCommandType=trigger, Conditions={"0": dict(rule)})
-        slot[str(len(slot))] = c
+        if address: command(a, trigger, f"{unit} {name}", address, kind, tuple(rule.values()))
 
 def press(a, trigger, name, button):
     """Send a button or knob click, which both units name the same way."""
     send(a, trigger, name, f"H:AS530_{button}", f"H:AS430_{button}")
 
 # ---------- dials ----------
-def blank_dial():
-    a = src("L2BC", "Encoder", "2,0")
-    for slot in cmds(a): cmds(a)[slot] = {}
-    return a
-
 def hint(words, y): return text(words, 48, y, size=12)
 
 def fms(which):

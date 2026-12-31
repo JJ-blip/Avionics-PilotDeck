@@ -13,6 +13,7 @@ Based on GenericProfileByTorontoWill, which uses Fragtality's PilotsDeck plugin.
 | `devices/g1000/` | Garmin G1000 | G1000 | `c172sp_g1000` | Built, partly tested |
 | `devices/gns/` | Garmin GNS530 and GNS430 | GNS | `c172sp_classic` | Built, not yet tested |
 | `devices/a320/` | iniBuilds A320neo V2: FCU and captain's EFIS | A320neo V2 | set by JJ | Built, partly tested |
+| `devices/tbm930/` | TBM 930: G3000 touchscreen controllers, autopilot, radios | TBM 930 | `asobo_tbm930` | Built, partly tested |
 
 Not built: Avidyne IFD 540/550, in the Cessna 172 versions with `c172sp_ifd` in their path.
 

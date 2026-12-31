@@ -1,37 +1,20 @@
 """iniBuilds A320neo V2: the FCU (autopilot panel) and captain's EFIS panel. See NOTES.md."""
-import copy
-from common import (DIM, EQUAL, GREATER, GREEN, LESS_EQUAL, NOT_EQUAL, ap_key, cmds, framed, home_key,
-                    live_value, page_key, set_elements, show_if, src, store, text, titled)
+from common import (CALCULATOR, DIAL_LEFT, DIAL_RIGHT, DIAL_UP, DIM, EQUAL, GREATER, GREEN, K_EVENT, KEY_UP, L_VAR,
+                    LESS_EQUAL, NOT_EQUAL, TOUCH_TAP, ap_key, blank_dial, cmds, command, framed, home_key,
+                    live_value, page_key, set_elements, show_if, store, text, titled)
 
 LABEL = "A320"
 AMBER = "#FFAA00"
-KEY_UP, DIAL_UP, DIAL_LEFT, DIAL_RIGHT, TOUCH_TAP = 1, 3, 4, 5, 6  # PilotsDeck's DeckCommandType codes
-SLOTS = {KEY_UP: "KEY_UP", DIAL_UP: "DIAL_UP", DIAL_LEFT: "DIAL_LEFT", DIAL_RIGHT: "DIAL_RIGHT",
-         TOUCH_TAP: "TOUCH_TAP"}
-L_VAR, CALCULATOR, K_EVENT = 3, 9, 16  # PilotsDeck's CommandType codes
 
 def on(variable): return (f"L:{variable}", EQUAL, "1")
 def off(variable): return (f"L:{variable}", NOT_EQUAL, "1")  # also true while the variable is unset
 
 # ---------- commands ----------
-def command(a, trigger, name, address, kind, *rules, value="", other=""):
-    """Add a command that runs while every rule is true. With `other`, it toggles between `value` and `other`."""
-    c = copy.deepcopy(cmds(src("L2BC", "Encoder", "1,0"))["TOUCH_TAP"]["0"])
-    c.update(Address=address, Name=name, CommandType=kind, WriteValue=value, ResetValue=other, DeckCommandType=trigger,
-             Conditions={str(i): dict(zip(("Address", "Comparison", "Value"), rule)) for i, rule in enumerate(rules)})
-    slot = cmds(a)[SLOTS[trigger]]
-    slot[str(len(slot))] = c
-
 def press(a, trigger, variable, name, value="1", rule=None):
     """Write an aircraft L: variable. The aircraft acts on the 1 and clears it itself."""
     command(a, trigger, name, f"L:{variable}", L_VAR, *([rule] if rule else []), value=value)
 
 # ---------- FCU dials ----------
-def blank_dial():
-    a = src("L2BC", "Encoder", "2,0")
-    for slot in cmds(a): cmds(a)[slot] = {}
-    return a
-
 def knob(title, turn, push, pull, elements):
     """An FCU knob: turn, push the dial for the knob's push, tap the screen for its pull."""
     a = blank_dial()
