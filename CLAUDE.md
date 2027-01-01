@@ -4,7 +4,7 @@ Stream Deck + profiles for avionics in flight simulator aircraft, one profile pe
 They are input aids, not displays: the pilot can already see the avionics and instruments.
 Each covers only part of its avionics, mainly the knobs.
 
-Based on GenericProfileByTorontoWill, which uses Fragtality's PilotsDeck plugin.
+Based on GenericProfileByTorontoWill (https://flightsim.to/addon/86661/g1000-generic-profile-for-pilotsdeck-and-streamdeck), which uses Fragtality's PilotsDeck plugin.
 
 ## Devices
 

@@ -96,6 +96,11 @@ The full details are in each profile's notes: [G1000](devices/g1000/NOTES.md),
 
 The files in `dist` are built from Python scripts. You only need this section to change them.
 
+Based on GenericProfileByTorontoWill (https://flightsim.to/addon/86661/g1000-generic-profile-for-pilotsdeck-and-streamdeck).
+
+If you wish to rebuild, download TorontoWill's profile and unpack it into `source/` before running `scripts/build.py`. Such that source/GenericProfileByTorontoWill-forPilotsDeck-v1.3.steamDeckProfile and source/B7E7F78C-3360-4144-A9E2-9C20633B2277.sdProfile etc exist.
+
+
 1. Install Python and [Pillow](https://python-pillow.org): `pip install Pillow`
 2. Edit the profile's `layout.py` in [devices](devices).
 3. Run `python scripts/build.py`, then import the new file from `dist`.
