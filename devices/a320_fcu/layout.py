@@ -1,13 +1,10 @@
 """FCU (autopilot panel) of the iniBuilds A320neo V2: page layout and controls. See NOTES.md."""
-import copy
-from common import (DIM, EQUAL, GREEN, NOT_EQUAL, ap_key, cmds, exit_key, framed, live_value, set_elements,
-                    show_if, src, store, text, titled)
+from common import (DIAL_LEFT, DIAL_RIGHT, DIAL_UP, DIM, EQUAL, GREEN, KEY_UP, L_VARIABLE, NOT_EQUAL, TOUCH_TAP,
+                    add_command, ap_key, blank_dial, cmds, exit_key, framed, live_value, set_elements, show_if,
+                    store, text, titled)
 
 LABEL = "FCU"
 AMBER = "#FFAA00"
-KEY_UP, DIAL_UP, DIAL_LEFT, DIAL_RIGHT, TOUCH_TAP = 1, 3, 4, 5, 6  # PilotsDeck's DeckCommandType codes
-SLOTS = {KEY_UP: "KEY_UP", DIAL_UP: "DIAL_UP", DIAL_LEFT: "DIAL_LEFT", DIAL_RIGHT: "DIAL_RIGHT",
-         TOUCH_TAP: "TOUCH_TAP"}
 
 def on(variable): return (f"L:{variable}", EQUAL, "1")
 def off(variable): return (f"L:{variable}", NOT_EQUAL, "1")  # also true while the variable is unset
@@ -15,18 +12,13 @@ def off(variable): return (f"L:{variable}", NOT_EQUAL, "1")  # also true while t
 # ---------- commands ----------
 def press(a, trigger, variable, name, value="1", rule=None):
     """Write an aircraft L: variable. The aircraft acts on the 1 and clears it itself."""
-    c = copy.deepcopy(cmds(src("L2BC", "Encoder", "1,0"))["TOUCH_TAP"]["0"])
-    c.update(Address=f"L:{variable}", Name=name, CommandType=3, WriteValue=value, ResetValue="",  # 3 = L: variable
-             DeckCommandType=trigger,
-             Conditions={"0": dict(zip(("Address", "Comparison", "Value"), rule))} if rule else {})
-    slot = cmds(a)[SLOTS[trigger]]
-    slot[str(len(slot))] = c
+    if rule: rule = dict(zip(("Address", "Comparison", "Value"), rule))
+    add_command(a, trigger, L_VARIABLE, f"L:{variable}", name, value, rule)
 
 # ---------- dials ----------
 def knob(title, turn, push, pull, elements):
     """An FCU knob: turn, push the dial for the knob's push, tap the screen for its pull."""
-    a = src("L2BC", "Encoder", "2,0")
-    for slot in cmds(a): cmds(a)[slot] = {}
+    a = blank_dial()
     press(a, DIAL_LEFT, f"{turn}_DN_COMMAND", f"{title} Down")
     press(a, DIAL_RIGHT, f"{turn}_UP_COMMAND", f"{title} Up")
     press(a, DIAL_UP, push, f"{title} Push")

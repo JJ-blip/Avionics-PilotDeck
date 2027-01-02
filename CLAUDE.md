@@ -13,6 +13,7 @@ Based on GenericProfileByTorontoWill, which uses Fragtality's PilotsDeck plugin.
 | `devices/g1000/` | Garmin G1000 (Cessna 172) | Cessna | Built, not yet tested |
 | `devices/gns/` | Garmin GNS530 and GNS430 (Cessna 172 with round dials) | Cessna | Built, not yet tested |
 | `devices/a320_fcu/` | FCU (autopilot panel), iniBuilds A320neo V2 | Airbus | Built, not yet tested |
+| `devices/twin_shark/` | LX and S8 (HpH Twin Shark glider, MSFS 2024), front seat | None: own profile only | Built, not yet tested |
 
 A Boeing menu comes later, once there is a device to put on it.
 
@@ -30,11 +31,13 @@ Read a device's `NOTES.md` before changing its layout.
   new ID. Elgato documents a limit of 10 pages per profile, though one with 13 has loaded.
   This one now has 10, so check that all of them import before adding more.
 
-## Aircraft profiles (on test)
+## Aircraft profiles
 
 `dist/` also has a profile for each aircraft in `AIRCRAFT` in `devices/menu.py`: the same device pages, with
-no menu or Exit key. PilotsDeck can switch to them when the aircraft loads. If that works, they may replace the
+no menu or Exit key. PilotsDeck can switch to them when the aircraft loads (on test). If that works, they may replace the
 menu: each has its own page allowance, and a device can be in several.
+
+The Twin Shark is only here, not on the menu, because "Avionics Knobs" already has 10 pages.
 
 To set up on the PC with the Stream Deck, after importing them:
 
@@ -79,7 +82,8 @@ Bahnschrift isn't needed to build; without it the Home keys use a substitute fon
 Add `devices/<name>/layout.py` with `LABEL` and `PAGES`, then `NOTES.md`. Copy the approach in
 `devices/g1000/`. Then list the folder name in `devices/menu.py` and add it to the table above.
 
-- The first page is the device's Home and must be called "Home"; give it an `exit_key`.
+- The first page is the device's Home and must be called "Home"; give it an `exit_key` if the
+  device is on a menu.
 - Link pages by name, not number: `page_key("AP", "Autopilot")`. The build works out the numbers.
 - Optional: `MENU_TITLE` is the menu key's text, if not `LABEL`; `finish` adjusts every key and dial; `remember` keeps the device's `X:` variables alive on the menus.
 - Never change `ID_SEED` in `devices/menu.py`.
