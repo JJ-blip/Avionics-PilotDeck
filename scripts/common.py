@@ -82,26 +82,7 @@ def keep_alive(a, *variables):
     rules[str(max(map(int, rules), default=-1) + 1)] = color_if(e["Color"], *never)
     return a
 
-# ---------- commands ----------
-# PilotsDeck's codes for what triggers a command, and for the kind of command.
-KEY_DOWN, KEY_UP, DIAL_DOWN, DIAL_UP, DIAL_LEFT, DIAL_RIGHT, TOUCH_TAP = range(7)
-SLOTS = ("KEY_DOWN", "KEY_UP", "DIAL_DOWN", "DIAL_UP", "DIAL_LEFT", "DIAL_RIGHT", "TOUCH_TAP")
-L_VARIABLE, H_EVENT, K_EVENT = 3, 8, 16
-
-def add_command(a, trigger, kind, address, name, value="", rule=None):
-    """Add a command to a key or dial, run only while `rule` (if given) is true."""
-    c = copy.deepcopy(cmds(src("L2BC", "Encoder", "1,0"))["TOUCH_TAP"]["0"])
-    c.update(Address=address, Name=name, CommandType=kind, WriteValue=value, ResetValue="",
-             DeckCommandType=trigger, Conditions={"0": dict(rule)} if rule else {})
-    slot = cmds(a)[SLOTS[trigger]]
-    slot[str(len(slot))] = c
-
 # ---------- dials ----------
-def blank_dial():
-    a = src("L2BC", "Encoder", "2,0")
-    for slot in cmds(a): cmds(a)[slot] = {}
-    return a
-
 def fms_elements(which):
     """An FMS dial's label, with the OUTER or INNER ring of the knob in green."""
     outer = which == "OUTER"
@@ -217,7 +198,8 @@ def xpdr_key(index):
 
 def tab(title, selected):
     """A label for the touch strip. It has no commands: Stream Deck can't open a page from a dial."""
-    a = blank_dial()
+    a = src("L2BC", "Encoder", "2,0")
+    for slot in cmds(a): cmds(a)[slot] = {}
     set_elements(a, [text(title, 0, size=22, color=GREEN if selected else DIM)])
     return titled(a, title, False)
 
