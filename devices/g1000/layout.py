@@ -1,8 +1,8 @@
-"""G1000 Knobs: page layout and G1000-specific controls. See NOTES.md."""
+"""Garmin G1000: page layout and G1000-specific controls. See NOTES.md."""
 import copy
 from common import (EQUAL, GREATER, GREATER_EQUAL, GREEN, LESS, LESS_EQUAL, NOT_EQUAL, SHOW_IF,
-                    autopilot_page, baro_dial, choice_key, cmds, color_if, exit_key, fms_elements, framed, home_key,
-                    keep_alive, one_command, page_key, radio_page, ring, set_elements, src, store, text, titled)
+                    autopilot_page, baro_dial, choice_key, cmds, color_if, fms_elements, framed, home_key,
+                    keep_alive, one_command, page_key, radio_page, ring, set_elements, src, std_prefix, store, text, titled)
 
 LABEL = "G1000"
 # PilotsDeck variable shared by every page: 1 = MFD, anything else (including unset) = PFD.
@@ -128,14 +128,7 @@ def g1000_baro(a):
         cmds(a)[slot]["0"].update(Address=f"H:AS1000_PFD_BARO_{step}", CommandType=8, WriteValue="")
         record(slot, "0")
 
-    # "STD" goes in front of the BARO label, which stays put to leave room for the true pressure beside it.
-    items = store(a)["DisplayElements"]
-    std = copy.deepcopy(items["0"])
-    std.update(Text="STD", Name="STD Prefix", Position=[-71, items["0"]["Position"][1]])
-    std["Manipulators"] = copy.deepcopy(SHOW_IF["1"]["Manipulators"])
-    std["Manipulators"]["0"]["Conditions"] = {str(i): dict(r) for i, r in enumerate(STD_SHOWING)}
-    items[str(len(items))] = std
-    return a
+    return std_prefix(a, *(tuple(r.values()) for r in STD_SHOWING))
 
 def autopilot():
     keys, dials = autopilot_page()
@@ -175,7 +168,7 @@ PAGES = [
     ("Home",
      {"0,0": page_key("FPL", "Flight Plan"), "1,0": page_key("NAV\nCOM", "Nav / Comms"),
       "2,0": page_key("RNG\nCRS", "Range / CRS"), "3,0": page_key("AP", "Autopilot"),
-      "0,1": remember(target_key()), "3,1": exit_key(LABEL)}, {}),
+      "0,1": remember(target_key())}, {}),
     ("Flight Plan",
      {"0,0": home_key("FPL"), "0,1": remember(target_key()), "1,0": bezel("1,0", "DIRECT"), "2,0": bezel("2,0", "FPL"), "3,0": bezel("3,0", "CLR"),
              "1,1": bezel("1,1", "MENU"), "2,1": bezel("2,1", "PROC"), "3,1": bezel("3,1", "ENT")},

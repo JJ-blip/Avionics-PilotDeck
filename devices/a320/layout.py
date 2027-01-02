@@ -1,13 +1,10 @@
-"""FCU (autopilot panel) of the iniBuilds A320neo V2: page layout and controls. See NOTES.md."""
-import copy
-from common import (DIM, EQUAL, GREEN, NOT_EQUAL, ap_key, cmds, exit_key, framed, live_value, set_elements,
-                    show_if, src, store, text, titled)
+"""iniBuilds A320neo V2: the FCU (autopilot panel) and captain's EFIS panel. See NOTES.md."""
+from common import (CALCULATOR, DIAL_LEFT, DIAL_RIGHT, DIAL_UP, DIM, EQUAL, GREATER, GREEN, K_EVENT, KEY_UP, L_VAR,
+                    LESS_EQUAL, NOT_EQUAL, TOUCH_TAP, ap_key, blank_dial, cmds, command, framed, home_key,
+                    live_value, page_key, set_elements, show_if, store, text, titled)
 
-LABEL = "FCU"
+LABEL = "A320"
 AMBER = "#FFAA00"
-KEY_UP, DIAL_UP, DIAL_LEFT, DIAL_RIGHT, TOUCH_TAP = 1, 3, 4, 5, 6  # PilotsDeck's DeckCommandType codes
-SLOTS = {KEY_UP: "KEY_UP", DIAL_UP: "DIAL_UP", DIAL_LEFT: "DIAL_LEFT", DIAL_RIGHT: "DIAL_RIGHT",
-         TOUCH_TAP: "TOUCH_TAP"}
 
 def on(variable): return (f"L:{variable}", EQUAL, "1")
 def off(variable): return (f"L:{variable}", NOT_EQUAL, "1")  # also true while the variable is unset
@@ -15,18 +12,12 @@ def off(variable): return (f"L:{variable}", NOT_EQUAL, "1")  # also true while t
 # ---------- commands ----------
 def press(a, trigger, variable, name, value="1", rule=None):
     """Write an aircraft L: variable. The aircraft acts on the 1 and clears it itself."""
-    c = copy.deepcopy(cmds(src("L2BC", "Encoder", "1,0"))["TOUCH_TAP"]["0"])
-    c.update(Address=f"L:{variable}", Name=name, CommandType=3, WriteValue=value, ResetValue="",  # 3 = L: variable
-             DeckCommandType=trigger,
-             Conditions={"0": dict(zip(("Address", "Comparison", "Value"), rule))} if rule else {})
-    slot = cmds(a)[SLOTS[trigger]]
-    slot[str(len(slot))] = c
+    command(a, trigger, name, f"L:{variable}", L_VAR, *([rule] if rule else []), value=value)
 
-# ---------- dials ----------
+# ---------- FCU dials ----------
 def knob(title, turn, push, pull, elements):
     """An FCU knob: turn, push the dial for the knob's push, tap the screen for its pull."""
-    a = src("L2BC", "Encoder", "2,0")
-    for slot in cmds(a): cmds(a)[slot] = {}
+    a = blank_dial()
     press(a, DIAL_LEFT, f"{turn}_DN_COMMAND", f"{title} Down")
     press(a, DIAL_RIGHT, f"{turn}_UP_COMMAND", f"{title} Up")
     press(a, DIAL_UP, push, f"{title} Push")
@@ -63,7 +54,7 @@ def speed():
         number("Mach", "INI_Airspeed_Dial", off(dashed), off(managed), on(mach), **decimal),
         number("Preset Speed", "INI_Preset_Dial", off(dashed), on(managed), off(mach), **whole),
         number("Preset Mach", "INI_Preset_Dial", off(dashed), on(managed), on(mach), **decimal),
-        dashes(3, dashed), dot(managed)])
+        dashes(3, dashed), dot("INI_FCU_SPD_DOT")])  # not `managed`, which can stay on after the FCU's dot clears
 
 def heading():
     dashed, track = "INI_FCU_HDG_DASHED", "INI_TRACK_FPA_STATE"
@@ -85,21 +76,63 @@ def vertical_speed():
                Digits=1, Round=1, DigitsTrailing=1, InsertSign=True),
         dashes(5, dashed)])
 
+# ---------- EFIS dials ----------
+def baro():
+    """The captain's baro knob: turn, tap the screen to switch between QNH and STD, push for inHg or hPa."""
+    # The knob does nothing in STD. In hPa, work out the next whole hPa (the simulator counts in sixteenths),
+    # because KOHLSMAN_INC and _DEC always step by 0.01 inHg, about a third of a hPa.
+    mode, hpa = "L:XMLVAR_Baro1_Mode", "XMLVAR_Baro_Selector_HPA_1"
+    qnh, std = (mode, LESS_EQUAL, "1"), (mode, GREATER, "1")  # 3 = STD; 2 is also treated as STD, as HubHop does
+    a = blank_dial()
+    for trigger, word, sign, event in ((DIAL_LEFT, "Down", "-", "DEC"), (DIAL_RIGHT, "Up", "+", "INC")):
+        command(a, trigger, f"Baro {word} hPa",
+                f"(A:KOHLSMAN SETTING MB:1, Millibars) near 1 {sign} 16 * (>K:KOHLSMAN_SET)", CALCULATOR, qnh, on(hpa))
+        command(a, trigger, f"Baro {word} inHg", f"KOHLSMAN_{event}", K_EVENT, qnh, off(hpa))
+    # The real knob is pulled for STD and pushed for QNH; the tap does whichever applies.
+    press(a, TOUCH_TAP, "INI_1_ALTIMETER_PULL_COMMAND", "Baro Pull (STD)", rule=qnh)
+    press(a, TOUCH_TAP, "INI_1_ALTIMETER_PUSH_COMMAND", "Baro Push (QNH)", rule=std)
+    command(a, DIAL_UP, "Baro inHg / hPa", f"L:{hpa}", L_VAR, value="1", other="0")
+    big = text("STD", 0, 22, size=35, color=AMBER)
+    unit = lambda words, rule: show_if(text(words, 72, -28, size=12, color=AMBER), qnh, rule)
+    set_elements(a, [
+        show_if(text("QNH", 0, -28, size=22, color=AMBER), qnh), show_if(big, std),
+        show_if(live_value("Baro hPa", "(A:KOHLSMAN SETTING MB:1, Millibars)", 0, color=AMBER, Digits=4, Round=0),
+                qnh, on(hpa)),
+        show_if(live_value("Baro inHg", "(A:KOHLSMAN SETTING HG:1, inHg)", 0, color=AMBER, Round=2, DigitsTrailing=2),
+                qnh, off(hpa)),
+        unit("hPa", on(hpa)), unit("inHg", off(hpa))])
+    return titled(a, "BARO", False)
+
+def selector(title, variable, positions):
+    """A rotary switch that stops at each end. The dial shows the name of its position."""
+    a = blank_dial()
+    command(a, DIAL_LEFT, f"{title} Left", f"L:{variable}", L_VAR, value="$-1:0")  # $step:limit
+    command(a, DIAL_RIGHT, f"{title} Right", f"L:{variable}", L_VAR, value=f"$1:{len(positions) - 1}")
+    set_elements(a, [label(title), number(title, variable, Round=0,
+                                          Mappings={str(i): name for i, name in enumerate(positions)})])
+    return titled(a, title, False)
+
 # ---------- keys ----------
 def button(title, variable, light):
-    """An FCU button; its bar is green while the aircraft's own light is on."""
+    """A panel button; its bar is green while the aircraft's own light is on."""
     a = ap_key(title, "", f"L:{light}")
     cmds(a)["KEY_UP"] = {}
     press(a, KEY_UP, variable, title)
     return a
 
+def switch(title, variable):
+    """An EFIS button (FD, LS) that is a plain on/off variable."""
+    a = ap_key(title, "", f"L:{variable}")
+    cmds(a)["KEY_UP"] = {}
+    command(a, KEY_UP, title, f"L:{variable}", L_VAR, value="1", other="0")
+    return a
+
 def altitude_step():
     """Switches the altitude knob between 100 and 1000 ft steps; the green number is the active one."""
-    state, command = "INI_ALTITUDE_STATE", "INI_FCU_ALTITUDE_MODE_COMMAND"
+    state, step = "INI_ALTITUDE_STATE", "INI_FCU_ALTITUDE_MODE_COMMAND"
     a = framed("ALT STEP")
     cmds(a)["KEY_UP"] = {}
-    press(a, KEY_UP, command, "Step 1000", "1", off(state))
-    press(a, KEY_UP, command, "Step 100", "0", on(state))
+    press(a, KEY_UP, step, "Step 100 / 1000")  # each 1 moves the switch to its other position; 0 does nothing
     items = [store(a)["DisplayElements"]["0"]]
     for words, y, rule in (("100", -26, off(state)), ("1000", 26, on(state))):
         for color in (DIM, GREEN):
@@ -116,6 +149,15 @@ PAGES = [
       "2,0": button("A/THR", "AP8_BUTTON", "INI_ATHR_LIGHT"), "3,0": button("LOC", "AP6_BUTTON", "INI_MCU_LOC_LIGHT"),
       "0,1": button("APPR", "AP7_BUTTON", "INI_MCU_LAND_LIGHT"),
       "1,1": button("EXPED", "A320_FCU_EXPEDITE_COMMAND", "A320_EXPEDITE_LIGHT"),
-      "2,1": altitude_step(), "3,1": exit_key(LABEL)},
+      "2,1": altitude_step(), "3,1": page_key("EFIS", "EFIS")},
      {"0,0": speed(), "1,0": heading(), "2,0": altitude(), "3,0": vertical_speed()}),
+    ("EFIS",
+     {"0,0": home_key("EFIS"), "1,0": switch("FD", "INI_FD1_ON"), "2,0": switch("LS", "INI_LS_CAPTAIN"),
+      "3,0": button("CSTR", "INI_EFIS_CPT_CSTR_BUTTON", "INI_SHOW_CONSTRAINTS"),
+      "0,1": button("WPT", "INI_EFIS_CPT_FIXES_BUTTON", "INI_SHOW_FIXES"),
+      "1,1": button("VOR.D", "INI_EFIS_CPT_VOR_BUTTON", "INI_SHOW_VORS"),
+      "2,1": button("NDB", "INI_EFIS_CPT_NDB_BUTTON", "INI_SHOW_NDBS"),
+      "3,1": button("ARPT", "INI_EFIS_CPT_ARPT_BUTTON", "INI_SHOW_AIRPORTS")},
+     {"0,0": baro(), "1,0": selector("ND MODE", "INI_MAP_MODE_CAPT_SWITCH", ("LS", "VOR", "NAV", "ARC", "PLAN")),
+      "2,0": selector("ND RANGE", "INI_MAP_RANGE_CAPT_SWITCH", ("10", "20", "40", "80", "160", "320"))}),
 ]
