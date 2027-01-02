@@ -16,8 +16,9 @@ you use most.
 | [GNS](dist/GNS.streamDeckProfile) | Garmin GNS 530 and GNS 430, as in the Cessna 172 with round dials | Home, Nav / Comms |
 | [A320neo V2](dist/A320neo%20V2.streamDeckProfile) | iniBuilds A320neo V2, included with the simulator | FCU, EFIS |
 | [TBM 930](dist/TBM%20930.streamDeckProfile) | TBM 930 with Garmin G3000, included with the simulator | Home, Autopilot, Radios |
+| [Twin Shark](dist/Twin%20Shark.streamDeckProfile) | HpH Twin Shark glider by gliding.si: the front seat's LX and S8 | Home, S8 |
 
-All four have been tested in the simulator and are still being refined.
+All but the Twin Shark have been tested in the simulator, and all are still being refined.
 
 The A320 profile won't work with the FlyByWire or Fenix A320, which use different commands.
 
@@ -79,9 +80,12 @@ Some things are worth knowing for each profile:
   Baro differs: tap for STD, push for inHg or hPa.
 - **TBM 930:** Baro sets the PFD and the standby altimeter together. The PFD, MFD and NAV/COM keys change what the upper and
   lower dials do, as they do in the cockpit. After using those buttons in the cockpit, press the matching key on the deck too.
+- **Twin Shark:** swipe the touch strip for the S8 page. To set MacCready, push the S8 dial to open its Quick menu, turn to
+  MacCready and push; turn to the value and push; then tap the screen above the dial to close the menu.
 
 The full details are in each profile's notes: [G1000](devices/g1000/NOTES.md),
-[GNS](devices/gns/NOTES.md), [A320neo V2](devices/a320/NOTES.md) and [TBM 930](devices/tbm930/NOTES.md).
+[GNS](devices/gns/NOTES.md), [A320neo V2](devices/a320/NOTES.md), [TBM 930](devices/tbm930/NOTES.md) and
+[Twin Shark](devices/twin_shark/NOTES.md).
 
 ## If something doesn't work
 

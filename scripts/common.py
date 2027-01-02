@@ -33,9 +33,8 @@ def titled(a, title, show):
     return a
 
 # ---------- commands ----------
-KEY_UP, DIAL_UP, DIAL_LEFT, DIAL_RIGHT, TOUCH_TAP = 1, 3, 4, 5, 6  # PilotsDeck's DeckCommandType codes
-SLOTS = {KEY_UP: "KEY_UP", DIAL_UP: "DIAL_UP", DIAL_LEFT: "DIAL_LEFT", DIAL_RIGHT: "DIAL_RIGHT",
-         TOUCH_TAP: "TOUCH_TAP"}
+KEY_DOWN, KEY_UP, DIAL_DOWN, DIAL_UP, DIAL_LEFT, DIAL_RIGHT, TOUCH_TAP = range(7)  # PilotsDeck's DeckCommandType codes
+SLOTS = ("KEY_DOWN", "KEY_UP", "DIAL_DOWN", "DIAL_UP", "DIAL_LEFT", "DIAL_RIGHT", "TOUCH_TAP")
 L_VAR, H_EVENT, CALCULATOR, X_VAR, K_EVENT = 3, 8, 9, 15, 16  # PilotsDeck's CommandType codes
 
 def command(a, trigger, name, address, kind, *rules, value="", other="", hold=0):
